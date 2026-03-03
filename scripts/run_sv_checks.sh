@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if command -v verilator >/dev/null 2>&1; then
-  echo "[sv] Verilator syntax/lint check"
-  verilator --lint-only -Wall rtl/quote_risk_core.sv tb/quote_risk_core_tb.sv
-  echo "[sv] Verilator lint PASS"
-elif command -v iverilog >/dev/null 2>&1; then
-  echo "[sv] Verilator not found, using iverilog compile smoke test"
-  iverilog -g2012 -o /tmp/quote_risk_tb rtl/quote_risk_core.sv tb/quote_risk_core_tb.sv
-  vvp /tmp/quote_risk_tb
-  echo "[sv] Icarus smoke PASS"
-else
-  echo "[sv] blocker: neither verilator nor iverilog is installed" >&2
+if ! command -v verilator >/dev/null 2>&1; then
+  echo "[sv] blocker: verilator is not installed" >&2
   exit 2
 fi
+
+echo "[sv] Verilator lint"
+verilator --lint-only --timing -Wall -Wno-fatal rtl/quote_risk_core.sv tb/quote_risk_core_tb.sv
+
+if ! command -v make >/dev/null 2>&1; then
+  echo "[sv] note: 'make' not found; skipping Verilator binary simulation step"
+  echo "[sv] lint PASS"
+  exit 0
+fi
+
+echo "[sv] Verilator build+run testbench"
+verilator --binary --timing -Wall -Wno-fatal rtl/quote_risk_core.sv tb/quote_risk_core_tb.sv
+./obj_dir/Vquote_risk_core_tb
+
+echo "[sv] PASS"

@@ -27,6 +27,7 @@ module quote_risk_core_tb;
         #1;
         if (!quote_enable) $fatal(1, "quote_enable expected true");
         if (!(bid_px < ask_px)) $fatal(1, "bid<ask invariant failed");
+        if (spread_bps == 0) $fatal(1, "spread should be non-zero");
 
         position = 200;
         #1;
@@ -36,6 +37,7 @@ module quote_risk_core_tb;
         vol_bps = 100;
         #1;
         if (!quote_enable) $fatal(1, "quote should enable below max position");
+        if (skew_bps >= 0) $fatal(1, "negative position should produce negative skew");
 
         $display("TB PASS");
         $finish;
